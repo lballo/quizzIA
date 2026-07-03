@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quizz d'ouverture — Les bases de l'IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Caveat:wght@500&display=swap" rel="stylesheet">
+<link href="https://fonts.cdnfonts.com/css/aileron" rel="stylesheet">
+<style>
+  :root {
+    --bg: #FFFFFF;
+    --surface: #FAFAFA;
+    --pink-bg: #F8E8EC;
+    --pink-bg-deep: #F2D5DD;
+    --border: #E5E5E5;
+    --text: #2A2A2A;
+    --subtitle: #505050;
+    --muted: #808080;
+    --very-muted: #B0B0B0;
+
+    --accent: #A21542;
+    --green: #4A8B6A;
+    --red: #A21542;
+    --amber: #C7956D;
+
+    --bloc-a: #A21542;
+    --bloc-b: #C8527A;
+    --bloc-c: #6B1130;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Open Sans', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    cursor: none;
+  }
+
+  .cursor {
+    position: fixed;
+    width: 10px;
+    height: 10px;
+    background: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transition: transform 0.1s, width 0.2s, height 0.2s;
+    transform: translate(-50%, -50%);
+    mix-blend-mode: multiply;
+  }
+  .cursor.hover {
+    width: 22px;
+    height: 22px;
+    background: rgba(162, 21, 66, 0.3);
+  }
+
+  /* ——— SLIDES ——— */
+  .slides-wrapper {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 5vw 6vw;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    transform: translateX(40px);
+  }
+  .slide.active {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateX(0);
+  }
+  .slide.exit {
+    opacity: 0;
+    transform: translateX(-40px);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+  }
+
+  /* ——— TITLE SLIDE ——— */
+  .slide-title { text-align: center; }
+  .slide-title .eyebrow {
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 700;
+    margin-bottom: 2.2rem;
+  }
+  .slide-title h1 {
+    font-family: 'Aileron', 'Open Sans', sans-serif;
+    font-size: clamp(2.4rem, 5vw, 4.2rem);
+    line-height: 1.1;
+    color: var(--text);
+    margin-bottom: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .slide-title h1 em {
+    font-family: 'Caveat', cursive;
+    font-style: normal;
+    color: var(--accent);
+    font-weight: 500;
+    font-size: 1.15em;
+    padding: 0 0.1em;
+  }
+  .slide-title .subtitle {
+    color: var(--subtitle);
+    font-size: 1rem;
+    font-weight: 400;
+    max-width: 580px;
+    line-height: 1.7;
+    margin: 0 auto 3rem;
+  }
+  .bloc-pills {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .pill {
+    padding: 0.5rem 1.1rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    border: 1.5px solid;
+  }
+  .pill-a { color: var(--bloc-a); border-color: var(--bloc-a); background: rgba(162,21,66,0.04); }
+  .pill-b { color: var(--bloc-b); border-color: var(--bloc-b); background: rgba(200,82,122,0.04); }
+  .pill-c { color: var(--bloc-c); border-color: var(--bloc-c); background: rgba(107,17,48,0.04); }
+
+  /* ——— BLOC INTRO ——— */
+  .slide-bloc-intro { text-align: center; position: relative; }
+  .bloc-number {
+    font-family: 'Aileron', 'Open Sans', sans-serif;
+    font-size: 14rem;
+    font-weight: 800;
+    color: var(--pink-bg);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -55%);
+    pointer-events: none;
+    user-select: none;
+    line-height: 1;
+    letter-spacing: -0.05em;
+  }
+  .bloc-tag {
+    font-size: 0.7rem;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    margin-bottom: 1.4rem;
+    font-weight: 700;
+    position: relative;
+    z-index: 1;
+  }
+  .bloc-intro-title {
+    font-family: 'Aileron', 'Open Sans', sans-serif;
+    font-weight: 800;
+    font-size: clamp(1.8rem, 3.5vw, 2.8rem);
+    line-height: 1.2;
+    max-width: 680px;
+    margin: 0 auto;
+    color: var(--text);
+    position: relative;
+    z-index: 1;
+    letter-spacing: -0.5px;
+  }
+  .bloc-intro-line {
+    width: 50px;
+    height: 3px;
+    background: var(--accent);
+    margin: 1.6rem auto 0;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ——— QUESTION SLIDE ——— */
+  .slide-question {
+    max-width: 820px;
+    width: 100%;
+    margin: 0 auto;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .q-meta {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2.2rem;
+  }
+  .q-bloc-badge {
+    font-size: 0.65rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    padding: 0.4rem 0.9rem;
+    font-weight: 700;
+    border: 1.5px solid;
+  }
+  .badge-a { color: var(--bloc-a); border-color: var(--bloc-a); background: rgba(162,21,66,0.04); }
+  .badge-b { color: var(--bloc-b); border-color: var(--bloc-b); background: rgba(200,82,122,0.04); }
+  .badge-c { color: var(--bloc-c); border-color: var(--bloc-c); background: rgba(107,17,48,0.04); }
+  .q-num {
+    font-size: 0.75rem;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0.1em;
+  }
+  .question-text {
+    font-family: 'Aileron', 'Open Sans', sans-serif;
+    font-size: clamp(1.5rem, 2.8vw, 2.4rem);
+    line-height: 1.35;
+    color: var(--text);
+    margin-bottom: 2.5rem;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    border-left: 3px solid var(--accent);
+    padding-left: 1.5rem;
+  }
+  .think-prompt {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.9rem 1.4rem;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    width: fit-content;
+  }
+  .think-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 1.8s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
+  .think-text {
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--subtitle);
+    font-weight: 600;
+  }
+
+  /* ——— ANSWER SLIDE ——— */
+  .slide-answer {
+    max-width: 820px;
+    width: 100%;
+    margin: 0 auto;
+    align-items: flex-start;
+    justify-content: center;
+  }
+  .answer-header {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    margin-bottom: 1.6rem;
+  }
+  .answer-icon {
+    font-size: 2.6rem;
+    line-height: 1;
+  }
+  .answer-label {
+    font-size: 0.65rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    margin-bottom: 0.3rem;
+  }
+  .answer-verdict {
+    font-family: 'Aileron', 'Open Sans', sans-serif;
+    font-weight: 800;
+    font-size: 1.7rem;
+    letter-spacing: -0.3px;
+  }
+  .verdict-true { color: var(--green); }
+  .verdict-false { color: var(--red); }
+  .verdict-nuance { color: var(--amber); }
+
+  .answer-question-echo {
+    font-size: 0.9rem;
+    color: var(--subtitle);
+    border-left: 2px solid var(--border);
+    padding-left: 1rem;
+    margin-bottom: 1.6rem;
+    font-style: italic;
+  }
+  .answer-explanation {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: var(--text);
+    font-weight: 400;
+    background: var(--pink-bg);
+    border-left: 3px solid var(--accent);
+    padding: 1.5rem 1.8rem;
+  }
+  .answer-explanation strong { color: var(--accent); font-weight: 700; }
+  .answer-explanation em { font-style: italic; color: var(--text); font-weight: 500; }
+
+  /* ——— NAV ——— */
+  .nav {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    z-index: 100;
+  }
+  .nav-btn {
+    width: 42px;
+    height: 42px;
+    border: 1.5px solid var(--border);
+    background: white;
+    cursor: pointer;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    font-size: 1rem;
+    font-family: inherit;
+  }
+  .nav-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--pink-bg);
+  }
+  .nav-btn:disabled { opacity: 0.3; cursor: default; }
+  .nav-counter {
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    min-width: 70px;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  /* ——— PROGRESS ——— */
+  .progress-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 3px;
+    background: var(--accent);
+    transition: width 0.4s ease;
+    z-index: 100;
+  }
+
+  /* ——— BRAND ELEMENTS ——— */
+  .signature {
+    position: fixed;
+    bottom: 1.4rem;
+    left: 2rem;
+    z-index: 99;
+    pointer-events: none;
+  }
+  .signature .name {
+    font-family: 'Caveat', cursive;
+    font-size: 1.5rem;
+    color: var(--text);
+  }
+  .signature .role {
+    font-size: 0.55rem;
+    color: var(--muted);
+    letter-spacing: 0.3em;
+    font-weight: 700;
+    margin-top: -0.25rem;
+  }
+  .diamonds {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+    z-index: 99;
+    pointer-events: none;
+  }
+  .diamond {
+    width: 12px;
+    height: 12px;
+    background: var(--border);
+    transform: rotate(45deg);
+  }
+  .diamond.small { width: 8px; height: 8px; background: #EFEFEF; }
+  .top-line {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--accent);
+    z-index: 100;
+  }
+  .slide-counter-mini {
+    position: fixed;
+    top: 1.5rem;
+    right: 2rem;
+    font-size: 0.6rem;
+    letter-spacing: 0.25em;
+    color: var(--very-muted);
+    font-weight: 600;
+  }
+  .deco-bar {
+    position: absolute;
+    top: 5vw;
+    left: 6vw;
+    width: 30px;
+    height: 3px;
+    background: var(--accent);
+  }
+
+  @media (max-width: 720px) {
+    .question-text, .answer-question-echo {
+      padding-left: 0.8rem;
+      border-left-width: 2px;
+    }
+    .bloc-number { font-size: 8rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="progress-bar" id="progress"></div>
+<div class="slide-counter-mini" id="slideCounterMini">1 / 28</div>
+
+<div class="slides-wrapper" id="slidesWrapper">
+
+  <!-- SLIDE 0 — TITRE GÉNÉRAL -->
+  <div class="slide slide-title active" data-index="0">
+    <div class="eyebrow">Formation Bases IA · Quizz d'ouverture</div>
+    <h1>L'IA et nous —<br>ce que vous savez <em>vraiment</em></h1>
+    <p class="subtitle">Un quizz en trois blocs pour explorer votre rapport à l'IA générative, ses usages concrets au quotidien et ses enjeux de confidentialité et de RGPD. Pas de bonne ou mauvaise réponse au sens scolaire — l'objectif est de calibrer la formation.</p>
+    <div class="bloc-pills">
+      <div class="pill pill-a">A — Comprendre l'IA</div>
+      <div class="pill pill-b">B — Usages & prompting</div>
+      <div class="pill pill-c">C — Confidentialité & RGPD</div>
+    </div>
+  </div>
+
+  <!-- ════════════ BLOC A ════════════ -->
+  <div class="slide slide-bloc-intro" data-index="1">
+    <div class="bloc-number">A</div>
+    <div class="bloc-tag" style="color: var(--bloc-a)">Bloc A · 4 questions</div>
+    <h2 class="bloc-intro-title">Comprendre ce qu'est<br>(et n'est pas) l'IA générative</h2>
+    <div class="bloc-intro-line"></div>
+  </div>
+
+  <!-- A·Q1 -->
+  <div class="slide slide-question" data-index="2">
+    <div class="deco-bar"></div>
+    <div class="q-meta">
+      <div class="q-bloc-badge badge-a">Bloc A</div>
+      <div class="q-num">Question 1 / 4</div>
+    </div>
+    <div class="question-text">« L'intelligence artificielle est une technologie récente — elle a vraiment émergé avec ChatGPT en 2022. »</div>
+    <div class="think-prompt">
+      <div class="think-dot"></div>
+      <div class="think-text">Réfléchissons ensemble</div>
+    </div>
+  </div>
+
+  <!-- A·R1 -->
+  <div class="slide slide-answer" data-index="3">
+    <div class="deco-bar"></div>
+    <div class="answer-header">
+      <div class="answer-icon">❌</div>
+      <div>
+        <div class="answer-label">Réponse</div>
+        <div class="answer-verdict verdict-false">Faux — l'IA a plus de 70 ans</div>
+      </div>
+    </div>
+    <div class="answer-question-echo">« L'IA est une technologie récente, elle a émergé avec ChatGPT en 2022. »</div>
+    <div class="answer-explanation">
+      Le terme "intelligence artificielle" est né en <strong>1956</strong> lors de la conférence de Dartmouth, organisée par John McCarthy et Marvin Minsky. Depuis, l'IA a traversé plusieurs cycles : des booms d'enthousiasme et des "hivers" de désillusion (1966–74, puis 1987–93) avant la vraie rupture du <em>Deep Learning en 2012</em>. ChatGPT n'a pas inventé l'IA — il l'a rendue accessible à tous sans compétence technique. La différence est cruciale : on ne démarre pas de zéro, on démarre d'un héritage de 70 ans.
+    </div>
+  </div>
+
+  <!-- A·Q2 -->
+  <div class="slide slide-question" data-index="4">
+    <div class="deco-bar"></div>
+    <div class="q-meta">
+      <div class="q-bloc-badge badge-a">Bloc A</div>
+      <div class="q-num">Question 2 / 4</div>
+    </div>
+    <div class="question-text">« Un LLM (Large Language Model) comme Claude ou ChatGPT comprend le sens de ce qu'il écrit. »</div>
+    <div class="think-prompt">
+      <div class="think-dot"></div>
+      <div class="think-text">Réfléchissons ensemble</div>
+    </div>
+  </div>
+
+  <!-- A·R2 -->
+  <div class="slide slide-answer" data-index="5">
+    <div class="deco-bar"></div>
+    <div class="answer-header">
+      <div class="answer-icon">❌</div>
+      <div>
+        <div class="answer-label">Réponse</div>
+        <div class="answer-verdict verdict-false">Faux — il prédit, il ne comprend pas</div>
+      </div>
+    </div>
+    <div class="answer-question-echo">« Un LLM comprend le sens de ce qu'il écrit. »</div>
+    <div class="answer-explanation">
+      Un LLM (Grand Modèle de Langage) est entraîné sur des milliards de textes pour apprendre à <strong>prédire le mot le plus probable</strong> en fonction du contexte. Il produit quelque chose de statistiquement cohérent — pas quelque chose de vrai. Il n'a ni conscience, ni intention, ni compréhension. C'est pourquoi il peut rédiger un rapport impeccable sur la forme… et inventer un nom, une date ou une loi qui n'existe pas. <em>Un texte fluide n'est pas un texte fiable.</em> La vérification humaine n'est pas optionnelle.
+    </div>
+  </div>
+
+  <!-- A·Q3 -->
+  <div class="slide slide-question" data-index="6">
+    <div class="deco-bar"></div>
+    <div class="q-meta">
+      <div class="q-bloc-badge badge-a">Bloc A</div>
+      <div class="q-num">Question 3 / 4</div>
+    </div>
+    <div class="question-text">« Quand une IA invente un fait faux avec assurance, c'est un bug qu'on corrige en relançant la conversation. »</div>
+    <div class="think-prompt">
+      <div class="think-dot"></div>
+      <div class="think-text">Réfléchissons ensemble</div>
+    </div>
+  </div>
+
+  <!-- A·R3 -->
+  <div class="slide slide-answer" data-index="7">
+    <div class="deco-bar"></div>
+    <div class="answer-header">
+      <div class="answer-icon">❌</div>
+      <div>
+        <div class="answer-label">Réponse</div>
+        <div class="answer-verdict verdict-false">Faux — c'est une hallucination, pas un bug</div>
+      </div>
+    </div>
+    <div class="answer-question-echo">« Inventer un fait faux, c'est un bug qu'on corrige en relançant. »</div>
+    <div class="answer-explanation">
+      On appelle ça une <strong>hallucination</strong> — et ce n'est pas un bug, c'est le fonctionnement normal du modèle. L'IA n'a pas de conscience de la vérité : elle génère ce qui est <em>statistiquement plausible</em>. Relancer ne résout rien — ça peut produire une autre erreur différente. Dans votre métier, les enjeux sont concrets : un chiffre faux dans un rapport, une date réglementaire incorrecte, une référence légale inventée peuvent avoir des conséquences réelles pour votre entreprise, vos clients ou vos décisions. <strong>Vérifiez toujours les chiffres, les noms, les dates, les références juridiques.</strong>
+    </div>
+  </div>
+
+  <!-- A·Q4 -->
+  <div class="slide slide-question" data-index="8">
+    <div class="deco-bar"></div>
+    <div class="q-meta">
+      <div class="q-bloc-badge badge-a">Bloc A</div>
+      <div class="q-num">Question 4 / 4</div>
+    </div>
+    <div class="question-text">« ChatGPT, Claude et Copilot M365 sont tous équivalents — ce sont juste des interfaces différentes pour la même technologie. »</div>
+    <div class="think-prompt">
+      <div class="think-dot"></div>
+      <div class="think-text">Réfléchissons ensemble</div>
+    </div>
+  </div>
+
+  <!-- A·R4 -->
+  <div class="slide slide-answer" data-index="9">
+    <div class="deco-bar"></div>
+    <div class="answer-header">
+      <div class="answer-icon">🟡</div>
+      <div>
+        <div class="answer-label">Réponse</div>
+        <div class="answer-verdict verdict-nuance">Nuancé — même famille, sécurité très différente</div>
+      </div>
+    </div>
+    <div class="answer-question-echo">« ChatGPT, Claude et Copilot M365 sont équivalents. »</div>
+    <div class="answer-explanation">
+      Les trois sont des <strong>LLM</strong> — même catégorie, modèles différents. Mais la différence clé pour votre organisation est la sécurité des données : <em>ChatGPT gratuit</em> envoie vos données sur des serveurs américains, potentiellement utilisées pour l'entraînement. <em>Claude Teams et ChatGPT Entreprise</em> ont des DPA (engagements contractuels) mais restent hors UE. <em>Microsoft Copilot M365</em>, si votre entreprise a une licence Office 365, garde vos données dans votre tenant — conforme RGPD. Ce n'est pas la même chose de coller des notes de réunion dans l'un ou dans l'autre.
+    </div>
+  </div>
+
+  <!-- ════════════ BLOC B ════════════ -->
+  <div class="slide slide-bloc-intro" data-index="10">
+    <div class="bloc-number">B</div>
+    <div class="bloc-tag" style="color: var(--bloc-b)">Bloc B · 4 questions</div>
+    <h2 class="bloc-intro-title">Usages concrets &<br>prompting au quotidien</h2>
+    <div class="bloc-intro-line" style="background: var(--bloc-b)"></div>
+  </div>
+
+  <!-- B·Q1 -->
+  <div class="slide slide-question" data-index="11">
+    <div class="deco-bar"></div>
+    <div class="q-meta">
+      <div class="q-bloc-badge badge-b">Bloc B</div>
+      <div class="q-num">Question 1 / 4</div>
+    </div>
+    <div class="question-text">« Un prompt court et direct donne toujours de meilleurs résultats qu'une demande détaillée avec contexte. »</div>
+    <div class="think-prompt">
+      <div class="think-dot"></div>
+      <div class="think-text">Réfléchissons ensemble</div>
+    </div>
+  </div>
+
+  <!-- B·R1 -->
+  <div class="slide slide-answer" data-index="12">
+    <div class="deco-bar"></div>
+    <div class="answer-header">
+      <div class="answer-icon">❌</div>
+      <div>
+        <div class="answer-label">Réponse</div>
+        <div class="answer-verdict verdict-false">Faux — un prompt, c'est un brief</div>
+      </div>
+    </div>
+    <div class="answer-question-echo">« Un prompt court donne toujours de meilleurs résultats. »</div>
+    <div class="answer-explanation">
+      C'est l'inverse. Un prompt n'est pas une requête — <strong>c'est un brief</strong>. Plus le contexte est précis (qui vous êtes, pour qui, dans quel objectif, quel ton), plus le résultat est utilisable. Méthode <em>C.R.A.F.T.</em> : Contexte, Rôle, Action, Format, Ton. « Rédige un compte rendu » produit du générique. « Tu es assistant(e) de direction dans une PME de services. Rédige un compte rendu structuré d'une page pour la direction, à partir de ces notes brutes : [...]. Ton neutre et professionnel. » produit quelque chose d'utile directement.
+    </div>
+  </div>
+
+  <!-- B·Q2 -->
+  <div class="slide slide-question" data-index="13">
+    <div class="deco-bar"></div>
+    <div class="q-meta">
+      <div class="q-bloc-badge badge-b">Bloc B</div>
+      <div class="q-num">Question 2 / 4</div>
+    </div>
+    <div class="question-text">« Si la première réponse de l'IA ne me convient pas, il vaut mieux recommencer une nouvelle conversation plutôt que de préciser dans la même. »</div>
+    <div class="think-prompt">
+      <div class="think-dot"></div>
+      <div class="think-text">Réfléchissons ensemble</div>
+    </div>
+  </div>
+
+  <!-- B·R2 -->
+  <div class="slide slide-answer" data-index="14">
+    <div class="deco-bar"></div>
+    <div class="answer-header">
+      <div class="answer-icon">❌</div>
+      <div>
+        <div class="answer-label">Réponse</div>
+        <div class="answer-verdict verdict-false">Faux — itérez dans la même conversation</div>
+      </div>
+    </div>
+    <div class="answer-question-echo">« Mieux vaut recommencer une nouvelle conversation que corriger dans la même. »</div>
+    <div class="answer-explanation">
+      L'IA est faite pour le <strong>dialogue itératif</strong>. Restez dans la même conversation et précisez : <em>« Réduis à 3 points »</em>, <em>« Adopte un ton plus institutionnel »</em>, <em>« Remplace "client" par "partenaire" »</em>, <em>« Ajoute une section sur les prochaines étapes »</em>. Le modèle garde le contexte de l'échange en cours. Recommencer à zéro vous fait tout reperdre. L'IA ne prend pas mal la critique — itérez sans hésiter. C'est même comme ça qu'on obtient les meilleurs résultats.
+    </div>
+  </div>
+
+  <!-- B·Q3 -->
+  <div class="slide slide-question" data-index="15">
+    <div class="deco-bar"></div>
+    <div class="q-meta">
+      <div class="q-bloc-badge badge-b">Bloc B</div>
+      <div class="q-num">Question 3 / 4</div>
+    </div>
+    <div class="question-text">« L'IA peut rédiger un rapport ou une proposition commerciale de qualité professionnelle, sans que j'aie besoin de la relire. »</div>
+    <div class="think-prompt">
+      <div class="think-dot"></div>
+      <div class="think-text">Réfléchissons ensemble</div>
+    </div>
+  </div>
+
+  <!-- B·R3 -->
+  <div class="slide slide-answer" data-index="16">
+    <div class="deco-bar"></div>
+    <div class="answer-header">
+      <div class="answer-icon">❌</div>
+      <div>
+        <div class="answer-label">Réponse</div>
+        <div class="answer-verdict verdict-false">Faux — toujours relire, toujours valider</div>
+      </div>
+    </div>
+    <div class="answer-question-echo">« L'IA peut rédiger un rapport ou une proposition commerciale sans qu'on ait besoin de le relire. »</div>
+    <div class="answer-explanation">
+      L'IA est un <strong>accélérateur, pas un signataire</strong>. Elle peut produire une structure solide, un premier jet convaincant, une reformulation efficace. Mais trois étapes restent indispensables avant tout envoi : (1) <em>Vérification factuelle</em> — chiffres, dates, références légales (les hallucinations se cachent dans les détails les plus crédibles). (2) <em>Ancrage dans votre réalité</em> — l'IA ne connaît pas vos offres réelles, vos résultats concrets, votre historique client. (3) <em>Validation du ton</em> — un texte peut être correct grammaticalement et inadapté à votre culture d'entreprise. Vous signez — pas l'IA.
+    </div>
+  </div>
+
+  <!-- B·Q4 -->
+  <div class="slide slide-question" data-index="17">
+    <div class="deco-bar"></div>
+    <div class="q-meta">
+      <div class="q-bloc-badge badge-b">Bloc B</div>
+      <div class="q-num">Question 4 / 4</div>
+    </div>
+    <div class="question-text">« L'IA va progressivement remplacer les tâches répétitives, ce qui libère automatiquement du temps pour l'essentiel de votre métier. »</div>
+    <div class="think-prompt">
+      <div class="think-dot"></div>
+      <div class="think-text">Réfléchissons ensemble</div>
+    </div>
+  </div>
+
+  <!-- B·R4 -->
+  <div class="slide slide-answer" data-index="18">
+    <div class="deco-bar"></div>
+    <div class="answer-header">
+      <div class="answer-icon">🟡</div>
+      <div>
+        <div class="answer-label">Réponse</div>
+        <div class="answer-verdict verdict-nuance">Vrai — mais ça ne se fait pas tout seul</div>
+      </div>
+    </div>
+    <div class="answer-question-echo">« L'IA libère automatiquement du temps pour l'essentiel de votre métier. »</div>
+    <div class="answer-explanation">
+      L'intention est juste, mais le résultat n'est <strong>pas automatique</strong>. Le temps gagné sur la rédaction d'un rapport peut être absorbé par la vérification de ce que l'IA a produit, ou par l'augmentation du volume de documents générés. Le vrai enjeu est de <em>réinvestir consciemment</em> ce temps libéré : relation client, décisions stratégiques, créativité, présence terrain. Ce n'est pas l'IA qui redistribue le temps — c'est vous, en définissant ce qui mérite votre attention humaine irremplaçable.
+    </div>
+  </div>
+
+  <!-- ════════════ BLOC C ════════════ -->
+  <div class="slide slide-bloc-intro" data-index="19">
+    <div class="bloc-number">C</div>
+    <div class="bloc-tag" style="color: var(--bloc-c)">Bloc C · 4 questions</div>
+    <h2 class="bloc-intro-title">Confidentialité, RGPD<br>et données professionnelles</h2>
+    <div class="bloc-intro-line" style="background: var(--bloc-c)"></div>
+  </div>
+
+  <!-- C·Q1 -->
+  <div class="slide slide-question" data-index="20">
+    <div class="deco-bar"></div>
+    <div class="q-meta">
+      <div class="q-bloc-badge badge-c">Bloc C</div>
+      <div class="q-num">Question 1 / 4</div>
+    </div>
+    <div class="question-text">« Coller les notes d'une réunion de direction dans ChatGPT pour générer un compte rendu est sans risque si je supprime la conversation juste après. »</div>
+    <div class="think-prompt">
+      <div class="think-dot"></div>
+      <div class="think-text">Réfléchissons ensemble</div>
+    </div>
+  </div>
+
+  <!-- C·R1 -->
+  <div class="slide slide-answer" data-index="21">
+    <div class="deco-bar"></div>
+    <div class="answer-header">
+      <div class="answer-icon">❌</div>
+      <div>
+        <div class="answer-label">Réponse</div>
+        <div class="answer-verdict verdict-false">Faux — risque RGPD réel</div>
+      </div>
+    </div>
+    <div class="answer-question-echo">« Coller des notes dans ChatGPT est sans risque si on supprime la conversation après. »</div>
+    <div class="answer-explanation">
+      Envoyer des données dans un prompt, c'est les <strong>transmettre à un serveur tiers</strong> — souvent hors UE pour ChatGPT gratuit. La suppression côté utilisateur ne garantit ni l'oubli côté serveur, ni l'absence d'utilisation pour entraîner le modèle. Les <em>données internes de votre organisation</em> (stratégie, décisions internes, informations RH, données clients) sont des données sensibles. La règle : pour tout contenu interne, utilisez un outil sécurisé contractualisé — <strong>Copilot M365 si vous avez la licence, ou Claude Teams avec DPA</strong>. ChatGPT gratuit est réservé aux tâches sans données internes ni données personnelles.
+    </div>
+  </div>
+
+  <!-- C·Q2 -->
+  <div class="slide slide-question" data-index="22">
+    <div class="deco-bar"></div>
+    <div class="q-meta">
+      <div class="q-bloc-badge badge-c">Bloc C</div>
+      <div class="q-num">Question 2 / 4</div>
+    </div>
+    <div class="question-text">« Les données personnelles de vos clients ou collaborateurs (nom, email, situation professionnelle, données de santé éventuelles) sont des données ordinaires — elles peuvent être traitées comme n'importe quel autre texte dans un outil IA grand public. »</div>
+    <div class="think-prompt">
+      <div class="think-dot"></div>
+      <div class="think-text">Réfléchissons ensemble</div>
+    </div>
+  </div>
+
+  <!-- C·R2 -->
+  <div class="slide slide-answer" data-index="23">
+    <div class="deco-bar"></div>
+    <div class="answer-header">
+      <div class="answer-icon">❌</div>
+      <div>
+        <div class="answer-label">Réponse</div>
+        <div class="answer-verdict verdict-false">Faux — le RGPD s'applique dès qu'une personne est identifiable</div>
+      </div>
+    </div>
+    <div class="answer-question-echo">« Les données personnelles de clients ou collaborateurs sont des données ordinaires. »</div>
+    <div class="answer-explanation">
+      Toute donnée qui permet d'identifier une personne — nom, email, numéro de téléphone, poste occupé — est une <strong>donnée personnelle au sens du RGPD</strong>, dès qu'elle transite dans un outil tiers. Certaines catégories sont même dites « sensibles » (article 9 du RGPD) : santé, origine ethnique, opinions politiques, convictions religieuses, orientation sexuelle, données syndicales ou biométriques — elles nécessitent une protection renforcée. Dans la pratique : ne collez <strong>jamais</strong> de CV nominatif, de dossier RH ou de données clients identifiables dans un outil grand public sans consentement ni cadre contractuel. Anonymisez (remplacez noms, dates de naissance, identifiants) avant de recourir à l'IA, ou utilisez un outil sécurisé avec DPA.
+    </div>
+  </div>
+
+  <!-- C·Q3 -->
+  <div class="slide slide-question" data-index="24">
+    <div class="deco-bar"></div>
+    <div class="q-meta">
+      <div class="q-bloc-badge badge-c">Bloc C</div>
+      <div class="q-num">Question 3 / 4</div>
+    </div>
+    <div class="question-text">« L'IA Act européen de 2024 classe le tri automatisé de CV et l'évaluation des salariés par IA comme des usages à risque élevé, soumis à des obligations spécifiques. »</div>
+    <div class="think-prompt">
+      <div class="think-dot"></div>
+      <div class="think-text">Réfléchissons ensemble</div>
+    </div>
+  </div>
+
+  <!-- C·R3 -->
+  <div class="slide slide-answer" data-index="25">
+    <div class="deco-bar"></div>
+    <div class="answer-header">
+      <div class="answer-icon">✅</div>
+      <div>
+        <div class="answer-label">Réponse</div>
+        <div class="answer-verdict verdict-true">Vrai — et ça concerne beaucoup d'entreprises</div>
+      </div>
+    </div>
+    <div class="answer-question-echo">« L'IA Act classe le tri de CV et l'évaluation des salariés comme usages à risque élevé. »</div>
+    <div class="answer-explanation">
+      L'IA Act européen (entré en vigueur en août 2024) identifie plusieurs usages à <strong>risque élevé</strong> qui concernent directement le monde professionnel : le recrutement (tri automatisé de CV, entretiens vidéo analysés par IA), l'évaluation des salariés, l'octroi de crédit, l'accès à des services essentiels. Pour ces usages, des <em>obligations de transparence, d'audit et de documentation</em> s'appliquent, avec une supervision humaine obligatoire. L'IA Act interdit aussi certaines pratiques de manipulation comportementale ou de notation sociale. Ce n'est pas un texte abstrait : il s'applique à vos pratiques RH et commerciales dès aujourd'hui.
+    </div>
+  </div>
+
+  <!-- C·Q4 -->
+  <div class="slide slide-question" data-index="26">
+    <div class="deco-bar"></div>
+    <div class="q-meta">
+      <div class="q-bloc-badge badge-c">Bloc C</div>
+      <div class="q-num">Question 4 / 4</div>
+    </div>
+    <div class="question-text">« Utiliser l'IA pour préparer une structure de rapport ou reformuler un email professionnel — sans données personnelles — est un usage acceptable avec un outil grand public. »</div>
+    <div class="think-prompt">
+      <div class="think-dot"></div>
+      <div class="think-text">Réfléchissons ensemble</div>
+    </div>
+  </div>
+
+  <!-- C·R4 -->
+  <div class="slide slide-answer" data-index="27">
+    <div class="deco-bar"></div>
+    <div class="answer-header">
+      <div class="answer-icon">✅</div>
+      <div>
+        <div class="answer-label">Réponse</div>
+        <div class="answer-verdict verdict-true">Vrai — c'est exactement le bon périmètre</div>
+      </div>
+    </div>
+    <div class="answer-question-echo">« Préparer une structure de rapport sans données personnelles est un usage acceptable. »</div>
+    <div class="answer-explanation">
+      La règle d'or : <strong>données publiques ou anonymisées = outils grand public acceptables</strong>. Préparer un plan de rapport, reformuler un email professionnel, générer des idées de communication, rédiger une offre d'emploi type : tout ça est sans risque avec Claude ou ChatGPT — aucune donnée personnelle n'est en jeu. La distinction n'est pas "utiliser l'IA" vs "ne pas utiliser l'IA". C'est <em>"quelles données je mets dans quel outil"</em>. Apprendre à classer vos données (publiques / internes / confidentielles / interdites) avant d'agir, c'est la compétence clé que cette formation va vous donner.
+    </div>
+  </div>
+
+</div><!-- /slides-wrapper -->
+
+<!-- NAV -->
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="navigate(-1)" disabled>←</button>
+  <div class="nav-counter" id="counter">1 / 28</div>
+  <button class="nav-btn" id="nextBtn" onclick="navigate(1)">→</button>
+</div>
+
+<!-- Brand elements -->
+<div class="signature">
+  <div class="name">Laura Ballo</div>
+  <div class="role">COACHING</div>
+</div>
+<div class="diamonds">
+  <div class="diamond"></div>
+  <div class="diamond small"></div>
+</div>
+<div class="top-line"></div>
+
+<script>
+  const TOTAL = 28;
+  let current = 0;
+  let isAnimating = false;
+
+  const slides = document.querySelectorAll('.slide');
+  const counter = document.getElementById('counter');
+  const miniCounter = document.getElementById('slideCounterMini');
+  const prevBtn = document.getElementById('prevBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const progress = document.getElementById('progress');
+
+  function updateUI() {
+    counter.textContent = `${current + 1} / ${TOTAL}`;
+    miniCounter.textContent = `${current + 1} / ${TOTAL}`;
+    prevBtn.disabled = current === 0;
+    nextBtn.disabled = current === TOTAL - 1;
+    progress.style.width = `${((current + 1) / TOTAL) * 100}%`;
+  }
+
+  function navigate(dir) {
+    if (isAnimating) return;
+    const next = current + dir;
+    if (next < 0 || next >= TOTAL) return;
+
+    isAnimating = true;
+    const currentSlide = slides[current];
+    const nextSlide = slides[next];
+
+    currentSlide.classList.add('exit');
+    currentSlide.classList.remove('active');
+
+    setTimeout(() => {
+      currentSlide.classList.remove('exit');
+      nextSlide.classList.add('active');
+      current = next;
+      updateUI();
+      isAnimating = false;
+    }, 320);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
+      e.preventDefault();
+      navigate(1);
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      navigate(-1);
+    }
+  });
+
+  const cursor = document.getElementById('cursor');
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+  });
+
+  document.querySelectorAll('.nav-btn').forEach(btn => {
+    btn.addEventListener('mouseenter', () => cursor.classList.add('hover'));
+    btn.addEventListener('mouseleave', () => cursor.classList.remove('hover'));
+  });
+
+  document.getElementById('slidesWrapper').addEventListener('click', (e) => {
+    if (!e.target.closest('.nav-btn')) navigate(1);
+  });
+
+  updateUI();
+</script>
+</body>
+</html>
